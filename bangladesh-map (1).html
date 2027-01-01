@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>বাংলাদেশ মানচিত্র | আহলে হক বিডি</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#eef2ef;--card:#fff;--ink:#17211d;--muted:#68736d;--line:#e1e8e2;--green:#087b59}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Sans Bengali",sans-serif}
+header{background:#fff;padding:14px max(16px,calc((100% - 1100px)/2));border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{font-size:20px;font-weight:800;margin-right:auto}.brand span{background:#087b59;color:white;border-radius:9px;padding:5px 8px;margin-right:8px}
+header a{color:var(--green);text-decoration:none;font-weight:650}
+main{max-width:1100px;margin:20px auto;padding:0 14px}
+h1{font-size:25px;margin:5px 0}.sub{color:var(--muted);margin:0 0 15px}
+.search{display:flex;gap:8px;margin:15px 0}.search input{flex:1;min-width:0;padding:13px 15px;border:1px solid var(--line);border-radius:28px;font:inherit;background:#fff}
+button{font:inherit;border:1px solid var(--line);border-radius:10px;background:white;padding:10px 13px;color:inherit;cursor:pointer}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,.9fr);gap:15px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 5px 20px #18382b0a}
+#map{height:620px;border-radius:12px;background:#e8eeeb}
+.map-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}.map-head strong{font-size:17px}
+.card-title{font-size:25px;font-weight:800;margin:8px 0 0}.latin{color:var(--muted);margin-bottom:12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{background:#f3f6f3;padding:10px;border-radius:10px}.stat small{display:block;color:var(--muted)}
+.detail{line-height:1.7;margin:13px 0}.list{display:grid;grid-template-columns:1fr 1fr;gap:5px;max-height:310px;overflow:auto;margin-top:9px}
+.list button{text-align:left;font-size:14px;padding:8px;background:#f7f9f7}.list button:hover{border-color:var(--green);background:#e8f4ee}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:13px;margin-top:14px}.swatch{display:inline-block;width:13px;height:13px;border-radius:4px;vertical-align:middle;margin-right:6px}
+.status{color:var(--muted);font-size:12px;margin-top:9px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}#map{height:440px}.list{max-height:260px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><span>🇧🇩</span>আহলে হক বিডি</div><a href="./">হোম</a><a href="./bangladesh-map.html">বাংলাদেশ মানচিত্র</a></header>
+<main>
+<h1>বাংলাদেশের ইন্টারঅ্যাক্টিভ মানচিত্র</h1><p class="sub">বিভাগ, জেলা ও উপজেলা — মানচিত্রে ক্লিক করে বিস্তারিত দেখুন</p>
+<div class="search"><input id="q" placeholder="যেকোনো জেলা বা উপজেলা খুঁজুন (বাংলা বা English)"><button id="clear">মুছুন</button></div>
+<div class="layout">
+<section class="panel"><div class="map-head"><strong id="maptitle">বাংলাদেশের মানচিত্র</strong><button id="back">সম্পূর্ণ মানচিত্র</button></div><div id="map"></div><div class="status" id="status">মানচিত্রের সীমানা লোড হচ্ছে…</div><div class="legend" id="legend"></div></section>
+<aside class="panel"><div>বাংলাদেশ · প্রশাসনিক পরিচিতি</div><div class="card-title" id="name">বাংলাদেশ</div><div class="latin" id="latin">Bangladesh</div><div class="stats"><div class="stat"><small>বিভাগ</small><b>৮</b></div><div class="stat"><small>জেলা</small><b>৬৪</b></div><div class="stat"><small>উপজেলা (ডেটাসেটে)</small><b id="upTotal">লোড হচ্ছে</b></div><div class="stat"><small>নির্বাচিত এলাকার ধরন</small><b id="kind">দেশ</b></div></div><div class="detail" id="detail">মানচিত্রে কোনো জেলা নির্বাচন করুন।</div><hr style="border:0;border-top:1px solid var(--line)"><b id="listtitle">বিভাগসমূহ</b><div class="list" id="places"></div></aside>
+</div>
+<p class="status">মানচিত্রের সীমানা ও প্রশাসনিক তথ্য উন্মুক্ত GIS ডেটাসেট থেকে লোড হয়। ইন্টারনেট সংযোগ প্রয়োজন।</p>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const divisions=[
+{bn:'বরিশাল',en:'Barishal',color:'#9fd5cf'},{bn:'চট্টগ্রাম',en:'Chattogram',color:'#e5b9bd'},
+{bn:'ঢাকা',en:'Dhaka',color:'#b9d1e4'},{bn:'খুলনা',en:'Khulna',color:'#a8d2b7'},
+{bn:'ময়মনসিংহ',en:'Mymensingh',color:'#d8c7a5'},{bn:'রাজশাহী',en:'Rajshahi',color:'#d7b4dc'},
+{bn:'রংপুর',en:'Rangpur',color:'#acd8d0'},{bn:'সিলেট',en:'Sylhet',color:'#d9c9b3'}];
+const famous={'ঢাকা':'ঐতিহাসিক স্থাপনা, জাদুঘর ও বুড়িগঙ্গা নদীর জন্য পরিচিত।','গাজীপুর':'ভাওয়াল জাতীয় উদ্যান ও শিল্পাঞ্চলের জন্য পরিচিত।','নারায়ণগঞ্জ':'সোনারগাঁয়ের ঐতিহ্য ও পাটশিল্পের জন্য পরিচিত।','টাঙ্গাইল':'টাঙ্গাইলের শাড়ি ও পোড়াবাড়ির চমচমের জন্য বিখ্যাত।','কক্সবাজার':'দীর্ঘ প্রাকৃতিক সমুদ্রসৈকতের জন্য বিখ্যাত।','চট্টগ্রাম':'সমুদ্রবন্দর, পাহাড় ও মেজবানি খাবারের জন্য পরিচিত।','কুমিল্লা':'রসমালাই ও ময়নামতির প্রত্নস্থলের জন্য বিখ্যাত।','সিলেট':'চা-বাগান, জাফলং ও হজরত শাহজালাল (র.)-এর মাজারের জন্য পরিচিত।','মৌলভীবাজার':'শ্রীমঙ্গলের চা-বাগান ও লাউয়াছড়ার জন্য বিখ্যাত।','সুনামগঞ্জ':'টাঙ্গুয়ার হাওর ও বাউল গানের জন্য পরিচিত।','রাজশাহী':'আম, রেশম ও পদ্মা নদীর জন্য পরিচিত।','নওগাঁ':'পাহাড়পুর বৌদ্ধবিহারের জন্য বিখ্যাত।','বগুড়া':'দই ও মহাস্থানগড়ের জন্য পরিচিত।','রংপুর':'হাড়িভাঙা আম ও তাজহাট জমিদারবাড়ির জন্য বিখ্যাত।','দিনাজপুর':'কান্তজিউ মন্দির ও লিচুর জন্য পরিচিত।','খুলনা':'সুন্দরবনের প্রবেশদ্বার ও চিংড়ির জন্য পরিচিত।','বাগেরহাট':'ষাট গম্বুজ মসজিদ ও সুন্দরবনের জন্য বিখ্যাত।','যশোর':'খেজুরের গুড় ও ফুলের জন্য পরিচিত।','কুষ্টিয়া':'লালন শাহ ও শিলাইদহ কুঠিবাড়ির জন্য পরিচিত।','বরিশাল':'নদী, পেয়ারা ও আমড়ার জন্য পরিচিত।','ভোলা':'দ্বীপ ও ইলিশের জন্য পরিচিত।','পটুয়াখালী':'কুয়াকাটা সমুদ্রসৈকতের জন্য বিখ্যাত।','ময়মনসিংহ':'মুক্তাগাছার মণ্ডা ও শশী লজের জন্য পরিচিত।','জামালপুর':'নকশিকাঁথা ও হস্তশিল্পের জন্য পরিচিত।'};
+const map=L.map('map',{scrollWheelZoom:true}).setView([23.7,90.35],7);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO',maxZoom:18}).addTo(map);
+let districtGeo=null,upGeo=null,activeLayer=null;
+const $=id=>document.getElementById(id),norm=s=>(s||'').toString().toLocaleLowerCase('bn').replace(/[\s\-_.]/g,'');
+function prop(p,keys){for(const k of keys)if(p[k]!=null&&p[k]!=='')return p[k];return ''}
+function dName(p){return prop(p,['ADM2_BN','district_bn','DISTRICT_BN','name_bn','NAME_2_BN','NAME_2','ADM2_EN','name'])}
+function uName(p){return prop(p,['ADM3_BN','upazila_bn','UPAZILA_BN','name_bn','NAME_3_BN','NAME_3','ADM3_EN','name'])}
+function divIndex(p){let s=norm(prop(p,['ADM1_EN','division','division_en','division_bn','DIVISION_BN','NAME_1']));let i=divisions.findIndex(d=>s.includes(norm(d.bn))||s.includes(norm(d.en)));return i<0?2:i}
+function parentName(p){return prop(p,['ADM2_EN','ADM2_BN','district','district_en','district_bn','DISTRICT_BN','NAME_2'])}
+function addButton(t,fn){let b=document.createElement('button');b.textContent=t;b.onclick=fn;$('places').append(b)}
+function styleD(f){return {color:'#fff',weight:1.2,fillColor:divisions[divIndex(f.properties)].color,fillOpacity:.85}}
+function showDistrict(f){let p=f.properties,n=dName(p);$('name').textContent=n;$('latin').textContent=prop(p,['ADM2_EN','NAME_2','name_en'])+' · জেলা';$('kind').textContent='জেলা';$('detail').textContent=famous[n]||'এই জেলার ইতিহাস, সংস্কৃতি, কৃষি ও স্থানীয় ঐতিহ্যের জন্য পরিচিত।';$('maptitle').textContent=n+' জেলার উপজেলা মানচিত্র';let candidates=upGeo.features.filter(x=>norm(parentName(x.properties))===norm(prop(p,['ADM2_EN','NAME_2','name_en','ADM2_BN','NAME_2_BN']))||norm(parentName(x.properties))===norm(n));renderUp(candidates,n);if(!candidates.length)$('status').textContent='এই জেলার উপজেলা সীমানা ডেটায় পাওয়া যায়নি।'}
+function renderD(){if(activeLayer)map.removeLayer(activeLayer);activeLayer=L.geoJSON(districtGeo,{style:styleD,onEachFeature:(f,l)=>{l.bindTooltip(dName(f.properties));l.on('click',()=>showDistrict(f))}}).addTo(map);map.fitBounds(activeLayer.getBounds(),{padding:[8,8]});$('maptitle').textContent='বাংলাদেশের ৬৪ জেলা';$('status').textContent='জেলায় ক্লিক করলে জেলার উপজেলা মানচিত্র ও তালিকা দেখা যাবে।';$('name').textContent='বাংলাদেশ';$('latin').textContent='Bangladesh';$('kind').textContent='দেশ';$('detail').textContent='৮ বিভাগ, ৬৪ জেলা এবং উপজেলা সীমানা। মানচিত্রে কোনো জেলা নির্বাচন করুন।';$('listtitle').textContent='বিভাগসমূহ';$('places').innerHTML='';divisions.forEach((d,i)=>addButton(d.bn+' বিভাগ',()=>{let fs=districtGeo.features.filter(f=>divIndex(f.properties)===i);if(fs.length)map.fitBounds(L.featureGroup(fs.map(f=>L.geoJSON(f))).getBounds(),{padding:[20,20]})}))}
+function renderUp(fs,district){if(activeLayer)map.removeLayer(activeLayer);activeLayer=L.geoJSON({type:'FeatureCollection',features:fs},{style:()=>({color:'#fff',weight:1.2,fillColor:'#9bcfc8',fillOpacity:.8}),onEachFeature:(f,l)=>{l.bindTooltip(uName(f.properties));l.on('click',()=>{$('name').textContent=uName(f.properties);$('latin').textContent=prop(f.properties,['ADM3_EN','NAME_3','name_en'])+' · উপজেলা';$('kind').textContent='উপজেলা';$('detail').textContent=uName(f.properties)+' উপজেলা, '+district+' জেলার অন্তর্গত।';$('maptitle').textContent=uName(f.properties)+' উপজেলা'})}}).addTo(map);if(fs.length)map.fitBounds(activeLayer.getBounds(),{padding:[18,18]});$('status').textContent='দেখানো উপজেলা: '+fs.length+'টি';$('listtitle').textContent=district+' জেলার উপজেলা';$('places').innerHTML='';fs.sort((a,b)=>uName(a.properties).localeCompare(uName(b.properties),'bn')).forEach(f=>addButton(uName(f.properties),()=>activeLayer.eachLayer(l=>{if(l.feature===f){map.fitBounds(l.getBounds(),{padding:[30,30]});l.fire('click')}})));$('upTotal').textContent=upGeo.features.length}
+function search(q){if(!q.trim())return;let s=norm(q),d=districtGeo.features.find(f=>norm(dName(f.properties))===s||norm(prop(f.properties,['ADM2_EN','NAME_2']))===s);if(d){map.fitBounds(L.geoJSON(d).getBounds(),{padding:[25,25]});showDistrict(d);return}let u=upGeo.features.find(f=>norm(uName(f.properties))===s||norm(prop(f.properties,['ADM3_EN','NAME_3']))===s);if(u){let pn=parentName(u.properties),df=districtGeo.features.find(f=>norm(prop(f.properties,['ADM2_EN','NAME_2','ADM2_BN']))===norm(pn)||norm(dName(f.properties))===norm(pn));if(df){showDistrict(df);setTimeout(()=>activeLayer.eachLayer(l=>{if(l.feature===u){map.fitBounds(l.getBounds(),{padding:[30,30]});l.fire('click')}}),150)}return}$('status').textContent='এই নামে কোনো জেলা বা উপজেলা পাওয়া যায়নি।'}
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')search(e.target.value)});$('clear').onclick=()=>{$('q').value='';$('status').textContent='অনুসন্ধান মুছে ফেলা হয়েছে।'};$('back').onclick=()=>{if(districtGeo)renderD()};
+divisions.forEach(d=>{let el=document.createElement('div');el.innerHTML='<span class="swatch" style="background:'+d.color+'"></span>'+d.bn+' বিভাগ';$('legend').append(el)});
+async function init(){try{$('status').textContent='জেলা ও উপজেলা সীমানা ডাউনলোড হচ্ছে…';const urls=['https://raw.githubusercontent.com/iqbalhasandev/bangladesh-geo-json/main/bangladesh.geo.json','https://raw.githubusercontent.com/iqbalhasandev/bangladesh-geo-json/main/bangladesh-geo.json'];let data=null;for(const url of urls){try{let r=await fetch(url);if(r.ok){data=await r.json();break}}catch(e){}}if(!data)throw Error('GeoJSON ডাউনলোড হয়নি');if(data.type==='FeatureCollection'&&data.features){districtGeo=data;upGeo={type:'FeatureCollection',features:[]};}else if(Array.isArray(data)){throw Error('hierarchical data requires conversion');}else throw Error('অজানা ডেটা ফরম্যাট');renderD();$('status').textContent='জেলা সীমানা লোড হয়েছে। উপজেলা সীমানার ডেটা এই উৎসে পাওয়া যায়নি।';}catch(e){$('status').textContent='মানচিত্রের সীমানা ডেটা লোড হয়নি। নিচের লিংক থেকে ডেটা যুক্ত করতে হবে; আপাতত মানচিত্রের বেস লেয়ার দেখা যাচ্ছে।';$('listtitle').textContent='ডেটা সংযোগের অবস্থা';addButton('আবার চেষ্টা করুন',init)}}
+init();
+</script>
+</body>
+</html>
